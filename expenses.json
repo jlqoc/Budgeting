@@ -1,0 +1,70 @@
+{
+  "_instructions": "Edit this file directly or tell Claude to add/change/remove expenses. Dates are day-of-month (1-28). account is optional.",
+  "income": [
+    {
+      "name": "Primary Paycheck",
+      "amount": 0,
+      "frequency": "biweekly",
+      "next_date": null,
+      "account": null,
+      "notes": "Update amount and next paycheck date"
+    }
+  ],
+  "housing": [
+    {
+      "name": "Rent / Mortgage",
+      "amount": 0,
+      "due_day": 1,
+      "account": null,
+      "autopay": false,
+      "notes": "Update with your monthly amount"
+    }
+  ],
+  "utilities": [
+    {"name": "Electric", "amount": 0, "due_day": null, "account": null, "autopay": false},
+    {"name": "Water / Sewer", "amount": 0, "due_day": null, "account": null, "autopay": false},
+    {"name": "Internet", "amount": 0, "due_day": null, "account": null, "autopay": false},
+    {"name": "Phone", "amount": 0, "due_day": null, "account": null, "autopay": false},
+    {"name": "Gas / Natural Gas", "amount": 0, "due_day": null, "account": null, "autopay": false}
+  ],
+  "insurance": [
+    {"name": "Car Insurance", "amount": 0, "due_day": null, "account": null, "autopay": false},
+    {"name": "Health Insurance", "amount": 0, "due_day": null, "account": null, "autopay": false},
+    {"name": "Renters / Home Insurance", "amount": 0, "due_day": null, "account": null, "autopay": false},
+    {"name": "Life Insurance", "amount": 0, "due_day": null, "account": null, "autopay": false}
+  ],
+  "loans": [
+    {"name": "Car Payment", "amount": 0, "due_day": null, "account": null, "autopay": false, "balance": 0},
+    {"name": "Student Loan", "amount": 0, "due_day": null, "account": null, "autopay": false, "balance": 0}
+  ],
+  "credit_cards": [
+    {
+      "name": "Credit Card 1",
+      "minimum_payment": 0,
+      "full_balance": 0,
+      "due_day": null,
+      "account": null,
+      "autopay": false,
+      "notes": "Rename and fill in for each card"
+    }
+  ],
+  "subscriptions": [
+    {"name": "Netflix", "amount": 0, "due_day": null, "account": null},
+    {"name": "Spotify", "amount": 0, "due_day": null, "account": null},
+    {"name": "Claude (Anthropic)", "amount": 0, "due_day": null, "account": null}
+  ],
+  "food": {
+    "groceries_monthly_budget": 0,
+    "dining_out_monthly_budget": 0
+  },
+  "savings_goals": [
+    {
+      "name": "Emergency Fund",
+      "target_amount": 0,
+      "current_amount": 0,
+      "monthly_contribution": 0,
+      "account": null
+    }
+  ],
+  "other": []
+}

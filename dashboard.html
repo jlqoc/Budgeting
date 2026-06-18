@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Budget Tool Dashboard</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #232637;
+    --border: #2e3147;
+    --text: #e8eaf0;
+    --muted: #7b7f96;
+    --green: #34d399;
+    --red: #f87171;
+    --yellow: #fbbf24;
+    --blue: #60a5fa;
+    --purple: #a78bfa;
+    --accent: #4f6ef7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header h1 { font-size: 1.2rem; font-weight: 600; color: var(--text); }
+  .badge { background: var(--accent); color: white; font-size: 0.7rem; padding: 2px 8px; border-radius: 99px; margin-left: 8px; }
+  .env-badge { background: var(--surface2); border: 1px solid var(--border); color: var(--muted); font-size: 0.7rem; padding: 2px 10px; border-radius: 99px; }
+
+  .main { display: grid; grid-template-columns: 1fr 340px; gap: 0; height: calc(100vh - 57px); }
+
+  /* Left panel */
+  .left { padding: 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; }
+
+  /* Cards */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .card-title { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 16px; }
+
+  /* Balance grid */
+  .balance-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .balance-item { background: var(--surface2); border-radius: 8px; padding: 14px 16px; }
+  .balance-bank { font-size: 0.7rem; color: var(--muted); margin-bottom: 2px; }
+  .balance-name { font-size: 0.85rem; font-weight: 500; margin-bottom: 6px; }
+  .balance-amount { font-size: 1.4rem; font-weight: 700; }
+  .balance-amount.positive { color: var(--green); }
+  .balance-amount.negative { color: var(--red); }
+  .balance-sub { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+  .account-type-tag { display: inline-block; font-size: 0.6rem; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; margin-bottom: 4px; }
+  .tag-checking { background: rgba(96,165,250,0.15); color: var(--blue); }
+  .tag-savings { background: rgba(52,211,153,0.15); color: var(--green); }
+  .tag-credit { background: rgba(248,113,113,0.15); color: var(--red); }
+
+  /* Summary row */
+  .summary-row { display: flex; gap: 12px; }
+  .summary-item { flex: 1; background: var(--surface2); border-radius: 8px; padding: 14px 16px; }
+  .summary-label { font-size: 0.7rem; color: var(--muted); margin-bottom: 4px; }
+  .summary-value { font-size: 1.3rem; font-weight: 700; }
+
+  /* Bills list */
+  .bill-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .bill-row:last-child { border-bottom: none; }
+  .bill-left { display: flex; flex-direction: column; }
+  .bill-name { font-size: 0.9rem; font-weight: 500; }
+  .bill-date { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+  .bill-amount { font-size: 1rem; font-weight: 600; }
+  .bill-status { font-size: 0.65rem; padding: 2px 8px; border-radius: 99px; margin-top: 3px; display: inline-block; }
+  .status-autopay { background: rgba(52,211,153,0.15); color: var(--green); }
+  .status-pending { background: rgba(251,191,36,0.15); color: var(--yellow); }
+  .status-urgent { background: rgba(248,113,113,0.15); color: var(--red); }
+
+  /* Overdraft warning */
+  .alert { border-radius: 8px; padding: 12px 16px; font-size: 0.85rem; display: flex; align-items: flex-start; gap: 10px; }
+  .alert-warn { background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.3); color: var(--yellow); }
+  .alert-safe { background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.3); color: var(--green); }
+  .alert-danger { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.3); color: var(--red); }
+
+  /* Goal bar */
+  .goal-item { margin-bottom: 14px; }
+  .goal-header { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 6px; }
+  .goal-bar-bg { height: 6px; background: var(--surface2); border-radius: 99px; }
+  .goal-bar-fill { height: 6px; background: var(--accent); border-radius: 99px; transition: width 0.5s ease; }
+
+  /* Right panel — chat */
+  .right {
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+  }
+  .chat-header { padding: 16px 20px; border-bottom: 1px solid var(--border); font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+  .chat-messages { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { max-width: 90%; padding: 10px 14px; border-radius: 10px; font-size: 0.85rem; line-height: 1.5; }
+  .msg-user { background: var(--accent); color: white; align-self: flex-end; border-bottom-right-radius: 3px; }
+  .msg-claude { background: var(--surface2); color: var(--text); align-self: flex-start; border-bottom-left-radius: 3px; }
+  .msg-claude strong { color: var(--blue); }
+  .chat-input-row { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+  .chat-input { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 10px 14px; font-size: 0.85rem; resize: none; outline: none; font-family: inherit; }
+  .chat-input:focus { border-color: var(--accent); }
+  .chat-send { background: var(--accent); color: white; border: none; border-radius: 8px; padding: 10px 16px; cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: opacity 0.15s; }
+  .chat-send:hover { opacity: 0.85; }
+  .chat-send:disabled { opacity: 0.4; cursor: default; }
+
+  /* Quick prompts */
+  .quick-prompts { padding: 8px 16px 4px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .qp { background: var(--surface2); border: 1px solid var(--border); color: var(--muted); font-size: 0.72rem; padding: 4px 10px; border-radius: 99px; cursor: pointer; white-space: nowrap; }
+  .qp:hover { border-color: var(--accent); color: var(--text); }
+
+  .loading-dots span { animation: blink 1.2s infinite; }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%,80%,100% { opacity:0.2; } 40% { opacity:1; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex;align-items:center">
+    <h1>💰 Budget Tool</h1>
+    <span class="badge">Live</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <span id="env-badge" class="env-badge">sandbox</span>
+    <span id="last-updated" style="font-size:0.72rem;color:var(--muted)">Loading...</span>
+  </div>
+</header>
+
+<div class="main">
+  <!-- LEFT: Financial overview -->
+  <div class="left">
+
+    <div id="alert-box"></div>
+
+    <div class="card">
+      <div class="card-title">Account Balances</div>
+      <div class="balance-grid" id="balance-grid">
+        <div class="balance-item" style="color:var(--muted);font-size:0.85rem">
+          Loading accounts...
+        </div>
+      </div>
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-item">
+        <div class="summary-label">Total Liquid</div>
+        <div class="summary-value positive" id="total-liquid">—</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">Monthly Income</div>
+        <div class="summary-value" id="monthly-income" style="color:var(--blue)">—</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">Monthly Fixed</div>
+        <div class="summary-value" id="monthly-fixed" style="color:var(--yellow)">—</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">Discretionary</div>
+        <div class="summary-value" id="discretionary" style="color:var(--purple)">—</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Bills Due (next 14 days)</div>
+      <div id="bills-list"><span style="color:var(--muted);font-size:0.85rem">Loading...</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Savings Goals</div>
+      <div id="goals-list"><span style="color:var(--muted);font-size:0.85rem">No goals set yet — tell Claude your savings goals.</span></div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT: Chat -->
+  <div class="right">
+    <div class="chat-header">Ask Claude</div>
+    <div class="quick-prompts">
+      <span class="qp" onclick="ask('What should I pay today?')">What to pay today?</span>
+      <span class="qp" onclick="ask('Am I on track this month?')">On track this month?</span>
+      <span class="qp" onclick="ask('How long to save $5,000 for a trip?')">Save for a trip?</span>
+      <span class="qp" onclick="ask('Can I afford an unexpected $200 expense?')">Afford $200 surprise?</span>
+      <span class="qp" onclick="ask('What subscriptions can I cut?')">Cut subscriptions?</span>
+      <span class="qp" onclick="ask('Show me a paycheck-to-paycheck plan.')">Paycheck plan</span>
+    </div>
+    <div class="chat-messages" id="chat-messages">
+      <div class="msg msg-claude">
+        👋 Hi James! I'm watching your accounts and bills.<br><br>
+        Ask me anything — <strong>what to pay, can you afford something, how to reach a savings goal</strong> — or use the quick prompts above.
+      </div>
+    </div>
+    <div class="chat-input-row">
+      <textarea class="chat-input" id="chat-input" rows="2" placeholder="Ask about your finances..."></textarea>
+      <button class="chat-send" id="send-btn" onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ────────────────────────────────────────────────────────────────────
+const state = {
+  accounts: [],
+  expenses: null,
+  goals: [],
+  lastReport: null,
+};
+
+// ── Load report data from localStorage ──────────────────────────────────────
+function loadState() {
+  try {
+    const saved = localStorage.getItem('budget_state');
+    if (saved) Object.assign(state, JSON.parse(saved));
+  } catch(e) {}
+}
+function saveState() {
+  localStorage.setItem('budget_state', JSON.stringify(state));
+}
+
+// ── Formatting helpers ───────────────────────────────────────────────────────
+const fmt = (n) => '$' + Number(n || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+// ── Render balance cards ─────────────────────────────────────────────────────
+function renderBalances(accounts) {
+  const grid = document.getElementById('balance-grid');
+  if (!accounts || accounts.length === 0) {
+    grid.innerHTML = '<div style="color:var(--muted);font-size:0.85rem">No accounts loaded. Run daily_check.py and paste the output to Claude.</div>';
+    return;
+  }
+
+  grid.innerHTML = accounts.map(a => {
+    const typeClass = a.type === 'credit' ? 'tag-credit' : a.subtype === 'savings' ? 'tag-savings' : 'tag-checking';
+    const typeLabel = a.type === 'credit' ? 'Credit' : a.subtype === 'savings' ? 'Savings' : 'Checking';
+    const amtClass = a.type === 'credit' ? 'negative' : 'positive';
+    const displayAmt = a.type === 'credit' ? fmt(a.current_balance) : fmt(a.available_balance);
+    const subLine = a.type === 'credit' && a.limit
+      ? `${Math.round((a.current_balance/a.limit)*100)}% of ${fmt(a.limit)} limit`
+      : a.type !== 'credit' ? `${fmt(a.current_balance)} current` : '';
+
+    return `<div class="balance-item">
+      <span class="account-type-tag ${typeClass}">${typeLabel}</span>
+      <div class="balance-bank">${a.bank}</div>
+      <div class="balance-name">${a.name}</div>
+      <div class="balance-amount ${amtClass}">${displayAmt}</div>
+      ${subLine ? `<div class="balance-sub">${subLine}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// ── Render summary strip ─────────────────────────────────────────────────────
+function renderSummary(accounts, expenses) {
+  const liquid = accounts.filter(a => a.type === 'depository' || a.type === 'checking' || a.type === 'savings');
+  const totalLiquid = liquid.reduce((s, a) => s + (a.available_balance || 0), 0);
+
+  document.getElementById('total-liquid').textContent = fmt(totalLiquid);
+  document.getElementById('total-liquid').className = 'summary-value ' + (totalLiquid >= 0 ? 'positive' : 'negative');
+
+  if (expenses) {
+    const income = calcMonthlyIncome(expenses);
+    const fixed = calcMonthlyFixed(expenses);
+    document.getElementById('monthly-income').textContent = fmt(income);
+    document.getElementById('monthly-fixed').textContent = fmt(fixed);
+    document.getElementById('discretionary').textContent = fmt(income - fixed);
+    document.getElementById('discretionary').style.color = income - fixed >= 0 ? 'var(--purple)' : 'var(--red)';
+  }
+
+  // Overdraft alert
+  const billsEl = document.getElementById('bills-list');
+  const upcomingTotal = state.bills ? state.bills.filter(b => !b.autopay).reduce((s,b) => s + b.amount, 0) : 0;
+  const projected = totalLiquid - upcomingTotal;
+  const alertBox = document.getElementById('alert-box');
+  if (accounts.length > 0) {
+    if (projected < 0) {
+      alertBox.innerHTML = `<div class="alert alert-danger">🚨 <div><strong>OVERDRAFT RISK:</strong> Projected balance after upcoming bills is <strong>${fmt(projected)}</strong>. Transfer funds immediately.</div></div>`;
+    } else if (projected < 200) {
+      alertBox.innerHTML = `<div class="alert alert-warn">⚠️ <div><strong>Low buffer:</strong> After upcoming bills, you'll have <strong>${fmt(projected)}</strong>. Stay cautious with discretionary spending.</div></div>`;
+    } else {
+      alertBox.innerHTML = `<div class="alert alert-safe">✅ <div>You're in good shape. Projected balance after upcoming bills: <strong>${fmt(projected)}</strong></div></div>`;
+    }
+  }
+}
+
+// ── Expense math ─────────────────────────────────────────────────────────────
+function calcMonthlyIncome(exp) {
+  return (exp.income || []).reduce((s, i) => {
+    const amt = i.amount || 0;
+    const freq = i.frequency || 'monthly';
+    if (freq === 'biweekly') return s + amt * 26 / 12;
+    if (freq === 'weekly') return s + amt * 52 / 12;
+    if (freq === 'semimonthly') return s + amt * 2;
+    return s + amt;
+  }, 0);
+}
+function calcMonthlyFixed(exp) {
+  let total = 0;
+  ['housing','utilities','insurance','loans','subscriptions'].forEach(cat => {
+    (exp[cat] || []).forEach(i => total += i.amount || 0);
+  });
+  (exp.credit_cards || []).forEach(i => total += i.minimum_payment || 0);
+  total += (exp.food?.groceries_monthly_budget || 0) + (exp.food?.dining_out_monthly_budget || 0);
+  (exp.savings_goals || []).forEach(g => total += g.monthly_contribution || 0);
+  return total;
+}
+
+// ── Render bills ─────────────────────────────────────────────────────────────
+function renderBills(bills) {
+  const el = document.getElementById('bills-list');
+  if (!bills || bills.length === 0) {
+    el.innerHTML = '<span style="color:var(--muted);font-size:0.85rem">No bills due in the next 14 days — or fill in due dates in expenses.json.</span>';
+    return;
+  }
+  el.innerHTML = bills.map(b => {
+    const statusClass = b.autopay ? 'status-autopay' : b.days_until <= 3 ? 'status-urgent' : 'status-pending';
+    const statusLabel = b.autopay ? '✅ autopay' : b.days_until <= 3 ? '⚡ urgent' : '⏰ pay soon';
+    return `<div class="bill-row">
+      <div class="bill-left">
+        <span class="bill-name">${b.name}</span>
+        <span class="bill-date">Due ${b.due_date} (${b.days_until}d)</span>
+        <span class="bill-status ${statusClass}">${statusLabel}</span>
+      </div>
+      <span class="bill-amount">${fmt(b.amount)}</span>
+    </div>`;
+  }).join('');
+}
+
+// ── Render goals ─────────────────────────────────────────────────────────────
+function renderGoals(goals) {
+  const el = document.getElementById('goals-list');
+  if (!goals || goals.length === 0 || goals.every(g => !g.target_amount)) {
+    el.innerHTML = '<span style="color:var(--muted);font-size:0.85rem">No goals set yet — tell Claude: "I want to save $5,000 for a trip."</span>';
+    return;
+  }
+  el.innerHTML = goals.filter(g => g.target_amount > 0).map(g => {
+    const pct = Math.min(100, Math.round((g.current_amount / g.target_amount) * 100));
+    const monthsLeft = g.monthly_contribution > 0
+      ? Math.ceil((g.target_amount - g.current_amount) / g.monthly_contribution)
+      : null;
+    return `<div class="goal-item">
+      <div class="goal-header">
+        <span>${g.name}</span>
+        <span style="color:var(--muted)">${fmt(g.current_amount)} / ${fmt(g.target_amount)} ${monthsLeft ? `(${monthsLeft}mo)` : ''}</span>
+      </div>
+      <div class="goal-bar-bg"><div class="goal-bar-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+}
+
+// ── Chat ─────────────────────────────────────────────────────────────────────
+const chatEl = document.getElementById('chat-messages');
+const inputEl = document.getElementById('chat-input');
+const sendBtn = document.getElementById('send-btn');
+
+function appendMsg(text, role) {
+  const div = document.createElement('div');
+  div.className = 'msg msg-' + role;
+  div.innerHTML = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  return div;
+}
+
+function ask(text) {
+  inputEl.value = text;
+  sendMessage();
+}
+
+async function sendMessage() {
+  const text = inputEl.value.trim();
+  if (!text) return;
+  inputEl.value = '';
+  sendBtn.disabled = true;
+
+  appendMsg(text, 'user');
+
+  const thinkingEl = appendMsg('<span class="loading-dots"><span>●</span><span>●</span><span>●</span></span>', 'claude');
+
+  // Build context for Claude
+  const context = buildContext();
+  const prompt = `${context}\n\nUser question: ${text}`;
+
+  try {
+    const response = await window.cowork.askClaude(prompt);
+    thinkingEl.innerHTML = response.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+  } catch(e) {
+    thinkingEl.innerHTML = `<span style="color:var(--red)">Error: ${e.message}</span>`;
+  } finally {
+    sendBtn.disabled = false;
+    chatEl.scrollTop = chatEl.scrollHeight;
+  }
+}
+
+function buildContext() {
+  const liquid = state.accounts.filter(a => a.type === 'depository');
+  const totalLiquid = liquid.reduce((s,a) => s + (a.available_balance||0), 0);
+  const income = state.expenses ? calcMonthlyIncome(state.expenses) : 0;
+  const fixed = state.expenses ? calcMonthlyFixed(state.expenses) : 0;
+  const billsSoon = (state.bills || []).filter(b => !b.autopay).map(b => `${b.name}: $${b.amount} due ${b.due_date}`).join(', ');
+  const goals = (state.expenses?.savings_goals || []).filter(g => g.target_amount > 0);
+
+  return `You are a personal finance advisor for James. Be direct, specific, and actionable.
+
+CURRENT FINANCIAL SNAPSHOT:
+- Total liquid (checking/savings): $${totalLiquid.toFixed(2)}
+- Accounts: ${state.accounts.map(a => `${a.bank} ${a.name} ($${(a.available_balance||a.current_balance||0).toFixed(2)})`).join(', ') || 'Not loaded'}
+- Monthly income: $${income.toFixed(2)}
+- Monthly fixed expenses: $${fixed.toFixed(2)}
+- Monthly discretionary: $${(income-fixed).toFixed(2)}
+- Bills due soon (no autopay): ${billsSoon || 'None'}
+- Savings goals: ${goals.map(g => `${g.name}: $${g.current_amount}/$${g.target_amount} (+$${g.monthly_contribution}/mo)`).join(', ') || 'None set'}
+
+Respond concisely. If James asks about affording something, give a clear yes/no with reasoning. If he asks about savings goals, calculate exact timelines and recommend a per-paycheck savings amount. Flag any overdraft risks.`;
+}
+
+// ── Enter key to send ────────────────────────────────────────────────────────
+inputEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+// ── Load report data (injected by daily_check.py or pasted by user) ─────────
+// The dashboard reads from localStorage which gets populated when you paste
+// a report output or run the daily check.
+function loadFromStorage() {
+  loadState();
+  renderBalances(state.accounts);
+  if (state.expenses) {
+    const income = calcMonthlyIncome(state.expenses);
+    const fixed = calcMonthlyFixed(state.expenses);
+    document.getElementById('monthly-income').textContent = fmt(income);
+    document.getElementById('monthly-fixed').textContent = fmt(fixed);
+    document.getElementById('discretionary').textContent = fmt(income - fixed);
+    renderGoals(state.expenses.savings_goals);
+  }
+  renderBills(state.bills || []);
+  renderSummary(state.accounts, state.expenses);
+
+  document.getElementById('last-updated').textContent =
+    state.lastUpdated ? 'Updated ' + new Date(state.lastUpdated).toLocaleTimeString() : 'Not yet synced';
+
+  const env = (localStorage.getItem('plaid_env') || 'sandbox').toUpperCase();
+  document.getElementById('env-badge').textContent = env;
+}
+
+// ── Expose ingest function for daily_check.py output ────────────────────────
+window.ingestReport = function(reportJson) {
+  const data = typeof reportJson === 'string' ? JSON.parse(reportJson) : reportJson;
+  if (data.accounts) state.accounts = data.accounts;
+  if (data.expenses) state.expenses = data.expenses;
+  if (data.bills) state.bills = data.bills;
+  state.lastUpdated = new Date().toISOString();
+  saveState();
+  loadFromStorage();
+  appendMsg('✅ Report loaded! Your balances and bills are up to date.', 'claude');
+};
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+loadFromStorage();
+</script>
+</body>
+</html>
